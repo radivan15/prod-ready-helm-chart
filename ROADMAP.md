@@ -5,11 +5,12 @@ My execution plan for this project, broken into phases. I'll check items off as 
 Starting point: zero Helm experience. Phases 1–4 build the basics (using Helm, writing templates, managing releases). Phases 5–8 turn the chart into something production-ready. Everything runs on a local k3d cluster, free.
 
 ## Phase 0 — Setup `[LOCAL]`
-> Tools on the right versions + a reproducible cluster
+> Tools on the right versions + a ready cluster
 
-- [ ] Helm 4.3.x, check `helm version`, `k3d version`, `kubectl version` → verify: Helm reports v4.3.x (Helm 4.3 supports Kubernetes 1.34–1.37)
-- [ ] `k3d-config.yaml` in this repo: cluster name `helm-lab`, 1 server + 2 agents, Traefik disabled (keep metrics-server, HPA in Phase 5 needs it), k3s image pinned to `v1.35.x` (k3d's built-in default is older than what Helm 4.3 supports) → verify: `kubectl get nodes` shows 3 nodes `Ready`
-- [ ] Pick a pinned `podinfo` image tag (never `latest`) → verify: `kubectl run` a throwaway Pod with that tag and reach it via `kubectl port-forward` on port 9898
+- [x] Helm 4.3.x, check `helm version`, `k3d version`, `kubectl version` → verify: Helm reports v4.3.x (Helm 4.3 supports Kubernetes 1.34–1.37)
+- [x] Reuse an existing local k3d cluster (no cluster config in this repo): 1 server + 2 agents, Traefik disabled, metrics-server kept (HPA in Phase 5 needs it), k3s pinned to `v1.35.x` (k3d's built-in default is older than what Helm 4.3 supports) → verify: `kubectl get nodes` shows 3 nodes `Ready`
+- [x] Dedicated namespace `learn-helm` for Phases 0–3, never `default` (the cluster is shared with other workloads). From Phase 4 on, dev and prod get their own: `learn-helm-dev` and `learn-helm-prod` → verify: `kubectl get ns learn-helm` shows `Active`
+- [x] Pick a pinned `podinfo` image tag (never `latest`): `ghcr.io/stefanprodan/podinfo:6.17.0` → verify: `kubectl run` a throwaway Pod with that tag and reach it via `kubectl port-forward` on port 9898
 
 ## Phase 1 — Helm as a Consumer `[LOCAL]`
 > Use someone else's chart before writing your own
@@ -42,7 +43,7 @@ Starting point: zero Helm experience. Phases 1–4 build the basics (using Helm,
 ## Phase 4 — Multi-Environment & Release Management `[LOCAL]`
 > One chart, many environments, safe upgrades
 
-- [ ] `values-dev.yaml` (1 replica, small resources) and `values-prod.yaml` (3 replicas) → verify: dev and prod releases run side by side in separate namespaces (`--create-namespace`)
+- [ ] `values-dev.yaml` (1 replica, small resources) and `values-prod.yaml` (3 replicas) → verify: dev and prod releases run side by side in `learn-helm-dev` and `learn-helm-prod` (`--create-namespace`)
 - [ ] Merge order: chart defaults → `-f` files (left to right) → `--set` → verify: can predict the final value before running `helm get values --all`
 - [ ] Idempotent deploys: `helm upgrade --install --wait --timeout 5m --rollback-on-failure` (replaces Helm 3's `--atomic`) → verify: running it twice with no changes is a no-op
 - [ ] Simulate a bad deploy (non-existent image tag) → verify: release rolls back automatically, `helm history` shows the failed revision
@@ -113,4 +114,4 @@ Not committing to these yet.
 - No secret values in any values file, ever. Only `existingSecret` references
 - Always `helm diff` (or `helm template`) before `helm upgrade`. Never upgrade blind
 - Bump the chart `version` on every change to the chart. Bump `appVersion` only when the app image changes
-- `k3d cluster delete helm-lab` when done. `k3d-config.yaml` recreates it identically
+- The cluster is shared: `k3d cluster stop` when done, never `delete`. Everything from this project lives in the `learn-helm*` namespaces, so `kubectl delete namespace learn-helm learn-helm-dev learn-helm-prod` cleans it up completely

@@ -2,7 +2,7 @@
 
 A Helm chart built from scratch, one feature at a time, until it meets the bar a real platform team would accept in production.
 
-> Status: not started (Phase 0)
+> Status: **Phase 1 — Helm as a Consumer** (next) · Phase 0 done
 
 ---
 
